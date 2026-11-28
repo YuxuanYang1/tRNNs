@@ -23,6 +23,7 @@ jobs:
         pip install pyinstaller PyQt5 matplotlib numpy
 
     - name: Build with PyInstaller
+      shell: cmd
       run: |
         pyinstaller --onedir --noupx --noconsole ^
           --collect-all matplotlib ^
@@ -31,7 +32,7 @@ jobs:
           --icon=app.ico ^
           --version-file=version.txt ^
           --name=tRNNs ^
-          root/main.py
+          pyroot/main.py
 
     - name: Upload artifact
       uses: actions/upload-artifact@v4
@@ -63,7 +64,7 @@ jobs:
           --collect-all PyQt5 \
           --exclude-module matplotlib.tests \
           --name=tRNNs \
-          root/main.py
+          pyroot/main.py
 
     - name: Upload artifact
       uses: actions/upload-artifact@v4
