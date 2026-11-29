@@ -1,7 +1,9 @@
-# tRNNs(formerly JYPProgram_Simulated-neural-network)
+# tRNNs
+原名JYPProgram_Simulated-neural-network。<br/>
 一些模拟神经网络。<br/>
 库依赖：```numpy``` ```pyqt5``` ```matplotlib```<br/>
 
+formerly JYPProgram_Simulated-neural-network.<br/>
 Some simulated neural networks. <br/> 
 Library dependency: ```numpy``` ```pyqt5``` ```matplotlib```<br/>
 
