@@ -2,8 +2,11 @@ name: Build GUI EXE
 
 on:
   push:
-    branches: [ main ]
+    tags: [ 'v*' ]
   workflow_dispatch:
+  
+permissions:
+  contents: write
 
 jobs:
   build-windows:
@@ -72,3 +75,41 @@ jobs:
         name: tRNNs-macOS
         path: dist/tRNNs/
         include-hidden-files: true
+
+  release:
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    if: if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && github.event.inputs.create_release == 'true')
+    steps:
+    - name: Download Windows artifact
+      uses: actions/download-artifact@v4
+      with:
+        name: tRNNs-Windows
+        path: release-assets/windows
+
+    - name: Download macOS artifact
+      uses: actions/download-artifact@v4
+      with:
+        name: tRNNs-macOS
+        path: release-assets/macos
+
+    - name: Package assets
+      run: |
+        cd release-assets/windows && zip -r ../../tRNNs-Windows.zip . && cd ../..
+        cd release-assets/macos && zip -r ../../tRNNs-macOS.zip . && cd ../..
+
+    - name: Create Release
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: ${{ github.ref_name }}
+        name: ${{ github.ref_name }}
+        draft: false
+        prerelease: false
+        body: |
+          ## tRNNs ${{ github.ref_name }}
+
+          - Windows: 下载 `tRNNs-Windows.zip`，解压后运行 `tRNNs.exe`
+          - macOS: 下载 `tRNNs-macOS.zip`，解压后运行 `tRNNs`（首次打开可能需右键 → 打开）
+        files: |
+          tRNNs-Windows.zip
+          tRNNs-macOS.zip
