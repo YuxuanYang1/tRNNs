@@ -10,18 +10,18 @@ Library dependency: ```numpy``` ```pyqt5``` ```matplotlib```<br/>
 它是作为一群高中生的研究性学习工具诞生的，所以不尽完善，敬请指教。<br/>
 项目结束后，或将停止更新，不过欢迎fork。<br/>
 The main body of this project is written in ```python3.8```, using ```numpy``` to complete the simulated neural network part, ```matplotlib``` to complete the drawing part, and ```pyqt5``` to complete the gui part (this is why we did not use ```Nuitka```). <br/> 
-It was born as a research study tool for a group of high school students, so it is not perfect, so please give me your advice. 
-<br/>Updates may stop after the project ends, but forks are welcome. <br/>
+It was born as a research study tool for a group of high school students, so it is not perfect, so please give me your advice. <br/>
+Updates may stop after the project ends, but forks are welcome. <br/>
 
 # 1.开启 start
-1.直接使用源代码 directly use python source<br/>
-向终端输入: Enter into the terminal:<br/>
+1.直接使用源代码 directly use python source <br/>
+向终端输入: Enter into the terminal: <br/>
 ```bash
 python main.py
 ```
-```python```可根据情况改为```python3```/```python3.14```等<br/>
-```python``` can be changed to ```python3```/```python3.14```, etc. according to the situation<br/>
-2.使用```release```中的打包文件 Use package files in ```release```
+```python```可根据情况改为```python3```/```python3.14```等。<br/>
+```python``` can be changed to ```python3```/```python3.14```, etc. according to the situation.<br/>
+2.使用```release```中的打包文件 Use package files in ```release```<br/>
 下载对应压缩包后解压压缩包中的全部文件。<br/>
 由于使用```pyinstaller```打包，可能会有误报毒的情况发生。<br/>
 After downloading Corresponding compressed package, decompress all the files in the compressed package. <br/>
