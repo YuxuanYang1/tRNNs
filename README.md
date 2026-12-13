@@ -10,7 +10,7 @@ Library dependency: `numpy` `pyqt5` `matplotlib`<br/>
 这个项目主体由`python3.8`写成，使用`numpy`完成模拟神经网络部分，使用`matplotlib`完成绘图部分，
 使用`pyqt5`完成gui部分（这也是我们没有使用`Nuitka`进行打包的原因）。<br/>
 它是作为一群高中生的研究性学习工具诞生的，所以不尽完善，敬请指教。<br/>
-项目结束后，或将停止更新，不过欢迎fork。<br/>
+项目结束后，或将停止更新，不过欢迎fork，只要你不是用于商业用途。<br/>
 目前整体仍由中文写成。<br/>
 The main body of this project is written in `python3.8`,
 using `numpy` to complete the simulated neural network part,
@@ -18,7 +18,7 @@ using `numpy` to complete the simulated neural network part,
 and `pyqt5` to complete the gui part (this is why we did not use `Nuitka`). <br/> 
 It was born as a research study tool for a group of high school students,
 so it is not perfect, so please give me your advice. <br/>
-Updates may stop after the project ends, but forks are welcome. <br/>
+Updates may stop after the project ends, but forks are welcome, As long as you're not using it for commercial purposes. <br/>
 Currently, the overall writing is still in Chinese. <br/>
 
 ## 1.开启 start
