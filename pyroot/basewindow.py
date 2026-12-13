@@ -38,14 +38,14 @@ class BaseTrainWindow(QWidget):
 
         msg = QMessageBox(self)
         msg.setWindowTitle("选择训练方式")
-        msg.setText("检测到已完成的训练记录，要接续还是重开？")
+        msg.setText("检测到已完成的训练记录，要选择还是重开？")
         btn_resume = msg.addButton("接续", QMessageBox.AcceptRole)
         btn_new = msg.addButton("重开", QMessageBox.RejectRole)
         msg.exec_()
         clicked = msg.clickedButton()
         if clicked == btn_resume:
             chosen, ok = QInputDialog.getItem(
-                self, "选择 Round", "接续哪个：", existing, 0, False
+                self, "选择 Round", "选择哪个：", existing, 0, False
             )
             if not ok or not chosen:
                 return None, 0
