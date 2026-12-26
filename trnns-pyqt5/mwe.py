@@ -10,6 +10,7 @@ from PyQt5.QtWidgets import (
 from basethread import BaseTrainThread
 from basewindow import BaseTrainWindow
 from mte import train_rnn, generate_samples
+from ecnm import CharRNN
 
 class TrainThread(BaseTrainThread):
     def __init__(self, data_file, hidden, lr, epochs, log_every,
@@ -124,28 +125,38 @@ class NamesWindow(BaseTrainWindow):
         total_loss = 0.0
         total_chars = 0
         for name in names:
-            if len(name) <2:
+            if len(name) < 2:
+                continue
+            if any(c not in char_to_idx for c in name):
                 continue
             h_prev = np.zeros(model.hidden_size)
             inputs = [char_to_idx[c] for c in name[:-1]]
             targets = [char_to_idx[c] for c in name[1:]]
-            xs, hs, ps = {}, {}, {}
+            hs = {}
             hs[-1] = h_prev.copy()
             loss = 0.0
             for t in range(len(inputs)):
                 x = np.zeros(model.vocab_size)
-                x[inputs[t]] =1.0
-                xs[t]=x
+                x[inputs[t]] = 1.0
                 h = np.tanh(model.Wxh.T @ x + model.Whh.T @ hs[t-1] + model.bh)
-                hs[t]=h
+                hs[t] = h
                 y = model.Why.T @ h + model.by
                 z = y - np.max(y)
                 e = np.exp(z)
-                p = e / np.sum(e)
-                ps[t]=p
-                loss += -np.log(max(p[targets[t]],1e-8))
+                sum_e = np.sum(e)
+                if sum_e < 1e-12:
+                    e = np.ones_like(e)
+                    sum_e = np.sum(e)
+                p = e / sum_e
+                p = np.nan_to_num(p, nan=0.0, posinf=0.0, neginf=0.0)
+                p = p / np.sum(p)
+
+                prob = p[targets[t]]
+                loss += -np.log(max(prob, 1e-8))
             total_loss += loss
             total_chars += len(inputs)
+        if total_chars <= 0:
+            return 0.0
         return (total_loss / total_chars) / np.log(2)
 
     def rule_hit_rate(self, model, char_to_idx, idx_to_char, n=100, temperature=0.8):
@@ -159,18 +170,25 @@ class NamesWindow(BaseTrainWindow):
             res = seed
             for _ in range(6):
                 x = np.zeros(model.vocab_size)
-                x[idx]=1.0
+                x[idx] = 1.0
                 h = np.tanh(model.Wxh.T @ x + model.Whh.T @ h + model.bh)
                 y = model.Why.T @ h + model.by
-                y = y / temperature
+                y = y / max(temperature, 1e-8)
                 z = y - np.max(y)
                 e = np.exp(z)
-                p = e / np.sum(e)
+                sum_e = np.sum(e)
+                if sum_e < 1e-12:
+                    e = np.ones_like(e)
+                    sum_e = np.sum(e)
+                p = e / sum_e
+                p = np.nan_to_num(p, nan=0.0, posinf=0.0, neginf=0.0)
+                p = p / np.sum(p)
+
                 idx = np.random.choice(model.vocab_size, p=p)
                 res += idx_to_char[idx]
             names.append(res)
         total = len(names)
-        len_ok = sum(1 for x in names if 3 <= len(x) <=12)
+        len_ok = sum(1 for x in names if 3 <= len(x) <= 12)
         vowel_ok = sum(1 for x in names if any(c in vowels for c in x))
         illegal_ok = sum(1 for x in names if not any(cl in x for cl in illegal_clusters))
         return {
@@ -189,13 +207,20 @@ class NamesWindow(BaseTrainWindow):
             res = seed
             for _ in range(6):
                 x = np.zeros(model.vocab_size)
-                x[idx]=1.0
+                x[idx] = 1.0
                 h = np.tanh(model.Wxh.T @ x + model.Whh.T @ h + model.bh)
                 y = model.Why.T @ h + model.by
-                y = y / temperature
+                y = y / max(temperature,1e-8)
                 z = y - np.max(y)
                 e = np.exp(z)
-                p = e / np.sum(e)
+                sum_e = np.sum(e)
+                if sum_e < 1e-12:
+                    e = np.ones_like(e)
+                    sum_e = np.sum(e)
+                p = e / sum_e
+                p = np.nan_to_num(p, nan=0.0, posinf=0.0, neginf=0.0)
+                p = p / np.sum(p)
+
                 idx = np.random.choice(model.vocab_size, p=p)
                 res += idx_to_char[idx]
             generated.append(res)
@@ -227,14 +252,10 @@ class NamesWindow(BaseTrainWindow):
             split = int(len(all_names)*0.8)
             train_names = all_names[:split]
             test_names = all_names[split:]
-            chars = sorted(set("".join(all_names)))
-            char_to_idx = {c:i for i,c in enumerate(chars)}
-            idx_to_char = {i:c for i,c in char_to_idx.items()}
-            from ecnm import CharRNN
-            rnn = CharRNN(vocab_size=len(chars))
+            rnn = CharRNN()
             rnn.load(model_file)
-            rnn.char_to_idx = char_to_idx
-            rnn.idx_to_char = idx_to_char
+            char_to_idx = rnn.char_to_idx
+            idx_to_char = rnn.idx_to_char
 
             self.log_msg("\n==========模型评估开始==========")
             train_bpc = self.compute_bpc(rnn, char_to_idx, train_names)
@@ -264,7 +285,19 @@ class NamesWindow(BaseTrainWindow):
                     self.log_msg(f"{k}: {v}")
             self.log_msg("==========评估结束==========\n")
         except Exception as e:
-            self.log_msg(f"❌评估异常：{str(e)}")
+            import traceback
+            tb = traceback.format_exc()
+            msg = (
+                f"❌评估异常：\n"
+                f"异常类型：{type(e).__name__}\n"
+                f"str(e)：{str(e)}\n"
+                f"repr(e)：{repr(e)}\n"
+                f"堆栈信息：\n{tb}"
+            )
+            self.log_msg(msg)
+            with open("eval_error.log","a",encoding="utf-8") as f:
+                f.write(msg+"\n")
+
 
     def start_training(self):
         if not os.path.exists(self.file_input.text()):
