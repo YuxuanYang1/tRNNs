@@ -5,17 +5,30 @@ import os
 import csv
 from basernn import BaseCharRNN
 
+def rand_mat(r, c):
+    if r == 0 or c ==0:
+        return None
+    std = np.sqrt(1.0 / r) * 0.1
+    return np.random.randn(r, c) * std
+
 class CharRNN(BaseCharRNN):
-    def __init__(self, vocab_size, hidden_size=32, lr=0.01, seed=42):
-        super().__init__(vocab_size, hidden_size, lr, seed)
-        def rand_mat(r, c):
-            std = np.sqrt(1.0 / r) * 0.1
-            return np.random.randn(r, c) * std
-        self.Wxh = rand_mat(vocab_size, hidden_size)
-        self.Whh = rand_mat(hidden_size, hidden_size)
-        self.Why = rand_mat(hidden_size, vocab_size)
-        self.bh = np.zeros(hidden_size)
-        self.by = np.zeros(vocab_size)
+    def __init__(self, vocab_size=None, hidden_size=64):
+        self.vocab_size = vocab_size
+        self.hidden_size = hidden_size
+        self.Wxh = None
+        self.Whh = None
+        self.Why = None
+        self.bh = None
+        self.by = None
+        self.char_to_idx = None
+        self.idx_to_char = None
+
+        if vocab_size is not None and vocab_size > 0:
+            self.Wxh = rand_mat(vocab_size, hidden_size)
+            self.Whh = rand_mat(hidden_size, hidden_size)
+            self.Why = rand_mat(hidden_size, vocab_size)
+            self.bh = np.zeros(hidden_size)
+            self.by = np.zeros(vocab_size)
 
     def forward(self, inputs, targets, h_prev):
         xs, hs, ps = {}, {}, {}
@@ -63,18 +76,29 @@ class CharRNN(BaseCharRNN):
         return super().sample(seed_char, length, temperature)
 
     def save(self, path):
-        np.savez(path, Wxh=self.Wxh, Whh=self.Whh, Why=self.Why,
-                 bh=self.bh, by=self.by)
+        np.savez(
+            path,
+            Wxh=self.Wxh,
+            Whh=self.Whh,
+            Why=self.Why,
+            bh=self.bh,
+            by=self.by,
+            char_to_idx=self.char_to_idx,
+            idx_to_char=self.idx_to_char
+        )
 
     def load(self, path):
-        data = np.load(path, allow_pickle=True)
-        self.Wxh = data["Wxh"]
-        self.Whh = data["Whh"]
-        self.Why = data["Why"]
-        self.bh = data["bh"]
-        self.by = data["by"]
+        d = np.load(path, allow_pickle=True)
+        self.Wxh = d["Wxh"]
+        self.Whh = d["Whh"]
+        self.Why = d["Why"]
+        self.bh = d["bh"]
+        self.by = d["by"]
+        self.char_to_idx = d["char_to_idx"].item()
+        self.idx_to_char = d["idx_to_char"].item()
         self.vocab_size = self.Wxh.shape[0]
         self.hidden_size = self.Wxh.shape[1]
+
 
 def train_names(
     names,
