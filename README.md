@@ -1,7 +1,7 @@
 # tRNNs
 原名JYPProgram_Simulated-neural-network。<br/>
 一些模拟神经网络。<br/>
-库依赖：`numpy` `pyqt5` `matplotlib`<br/>
+库依赖：`numpy` `pyqt5` `matplotlib`。[depends](docus/depends.md)<br/>
 
 ## 0.介绍
 这个项目主体由`python3.8`写成，使用`numpy`完成模拟神经网络部分，使用`matplotlib`完成绘图部分，
@@ -10,16 +10,16 @@
 项目结束后，或将停止更新，不过欢迎fork，只要你不是用于商业用途。<br/>
 目前整体仍由中文写成。<br/>
 
-### 1.blom 逻辑门模拟神经网络实验
+### blom 逻辑门模拟神经网络实验
 支持训练AND、OR、XOR门，可以调节层数，学习率等超参数。<br/>
-### 2.ecnm 英文单词生成神经网络实验
-我们使用CharRNN结构，以names.txt为样本集，训练模型探索英文单词构成方式<br/>
-### 3.pmm 古诗生成神经网络实验
-与ecnm共用底层结构，以poems.txt为样本集，训练古诗构成方式<br/>
+### ecnm 英文单词生成神经网络实验
+我们使用CharRNN结构，以[names.txt](samples/names.txt)为样本集，训练模型探索英文单词构成方式<br/>
+### pmm 古诗生成神经网络实验
+与ecnm共用底层结构，以[poems.txt](samples/poems.txt)为样本集，训练古诗构成方式<br/>
 
 ## 1.开始
 ### 直接使用源代码
-向终端输入:<br/>
+[main.py](trnns-pyqt5/main.py)为主入口，向终端输入:<br/>
 ```bash
 python main.py
 ```
@@ -34,6 +34,10 @@ python main.py
 目前Qt内文字仍为中文，没有英文翻译。<br/>
 注：v0.2.1以前的版本产生的数据会出现结构兼容性问题，我们开发了`migratenpz.py`，不过不尽理想，可以参考使用。<br/>
 
-## [2.更新历史](docus/history.md)
----
-(*YuxuanYang1*,2026.11.28)
+## 2.更新历史
+[点击此处查看历史](docus/history.md)
+
+## 3.致谢
+[感谢以下做出贡献的作者：](docus/contributors.md)
+
+(*YuxuanYang1*,2026.12.26)

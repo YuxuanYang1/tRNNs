@@ -1,18 +1,32 @@
 # cowi.py
+import sys
+import traceback
 import os
+
 import numpy as np
+
+import matplotlib
+matplotlib.use("Agg")
+from matplotlib.figure import Figure
+
+matplotlib.rcParams["font.sans-serif"] = ["SimHei", "Microsoft YaHei", "Arial Unicode MS"]
+matplotlib.rcParams["axes.unicode_minus"] = False
+
 from PyQt5.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QFormLayout,
     QPushButton, QSpinBox, QDoubleSpinBox, QLineEdit,
     QCheckBox, QMessageBox, QTextEdit, QLabel, QComboBox,
-    QListWidgetItem, QListWidget
+    QListWidgetItem, QListWidget, QFileDialog
 )
-from PyQt5.QtCore import Qt, QMimeData
+from PyQt5.QtCore import Qt
 
-from matplotlib.figure import Figure
-import matplotlib.pyplot as plt
-plt.rcParams["font.sans-serif"] = ["SimHei", "Microsoft YaHei", "Arial Unicode MS"]
-plt.rcParams["axes.unicode_minus"] = False
+
+def app_dir():
+    """exe 所在目录（打包后）或脚本所在目录（开发时）"""
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(sys.executable)
+    return os.path.dirname(os.path.abspath(__file__))
+
 
 class CoanPlotWindow(QWidget):
     def __init__(self):
@@ -22,6 +36,7 @@ class CoanPlotWindow(QWidget):
         self.setAcceptDrops(True)
 
         self.items = []
+        self.last_out = None
 
         main_layout = QVBoxLayout()
 
@@ -51,6 +66,9 @@ class CoanPlotWindow(QWidget):
 
         self.label_fs = QSpinBox(); self.label_fs.setRange(6, 24); self.label_fs.setValue(11)
         form.addRow("轴标签字号:", self.label_fs)
+
+        self.legend_fs = QSpinBox(); self.legend_fs.setRange(6, 24); self.legend_fs.setValue(10)
+        form.addRow("图例字号:", self.legend_fs)
 
         self.line_w = QDoubleSpinBox(); self.line_w.setRange(0.5, 5); self.line_w.setSingleStep(0.5); self.line_w.setValue(1.5)
         form.addRow("线宽:", self.line_w)
@@ -82,6 +100,19 @@ class CoanPlotWindow(QWidget):
 
         main_layout.addLayout(form)
 
+        # ---------- 输出路径 ----------
+        out_row = QHBoxLayout()
+        self.out_edit = QLineEdit(os.path.join(app_dir(), "loss_plot.png"))
+        self.out_btn = QPushButton("另存为...")
+        self.out_btn.clicked.connect(self.choose_output)
+        out_row.addWidget(QLabel("输出图片:"))
+        out_row.addWidget(self.out_edit)
+        out_row.addWidget(self.out_btn)
+        main_layout.addLayout(out_row)
+
+        self.auto_open_chk = QCheckBox("保存后自动打开图片"); self.auto_open_chk.setChecked(True)
+        main_layout.addWidget(self.auto_open_chk)
+
         # ---------- 拖拽提示 ----------
         tip = QLabel("把 history.npz 文件直接拖进来，可一次拖多个")
         tip.setAlignment(Qt.AlignCenter)
@@ -96,9 +127,7 @@ class CoanPlotWindow(QWidget):
         main_layout.addWidget(QLabel("已选择文件："))
         main_layout.addWidget(self.file_text)
 
-        # ====== 新增：标签修改交互 ======
-        from PyQt5.QtWidgets import QListWidget
-
+        # ---------- 图例标签修改 ----------
         self.label_list = QListWidget()
         self.label_edit = QLineEdit()
         self.label_edit.setPlaceholderText("选中条目，在这里修改图例名称")
@@ -112,20 +141,26 @@ class CoanPlotWindow(QWidget):
         main_layout.addWidget(self.label_list)
         main_layout.addLayout(label_row)
 
-        # 绑定事件
         self.label_list.currentRowChanged.connect(self.on_select_item)
         self.apply_label_btn.clicked.connect(self.on_apply_label)
-
+        self.label_edit.returnPressed.connect(self.on_apply_label)
 
         # ---------- 按钮 ----------
         btn_row = QHBoxLayout()
         self.clear_btn = QPushButton("清空列表")
         self.clear_btn.clicked.connect(self.clear_list)
-        self.plot_btn = QPushButton("执行绘图")
+        self.plot_btn = QPushButton("执行绘图并保存图片")
         self.plot_btn.clicked.connect(self.do_plot)
-        btn_row.addStretch(); btn_row.addWidget(self.clear_btn); btn_row.addWidget(self.plot_btn); btn_row.addStretch()
+        self.open_btn = QPushButton("打开上次的图片")
+        self.open_btn.clicked.connect(self.open_last_image)
+        btn_row.addStretch()
+        btn_row.addWidget(self.clear_btn)
+        btn_row.addWidget(self.open_btn)
+        btn_row.addWidget(self.plot_btn)
+        btn_row.addStretch()
         main_layout.addLayout(btn_row)
 
+        main_layout.addStretch()
         self.setLayout(main_layout)
 
     # ---------- 拖拽 ----------
@@ -144,12 +179,16 @@ class CoanPlotWindow(QWidget):
             if os.path.isfile(p) and p.lower().endswith(".npz"):
                 if any(it["path"] == p for it in self.items):
                     continue
+                # 默认用上一级目录名当标签，比如 Round3
                 default_label = os.path.basename(os.path.dirname(p)) or os.path.basename(p)
                 self.items.append({"path": p, "label": default_label})
                 added += 1
 
         self.refresh_files()
-        QMessageBox.information(self, "完成", f"添加了 {added} 个 npz 文件")
+        if added:
+            QMessageBox.information(self, "完成", f"添加了 {added} 个 npz 文件")
+        else:
+            QMessageBox.warning(self, "提示", "没有新增文件（可能重复或不是 .npz）")
         e.acceptProposedAction()
 
     def refresh_files(self):
@@ -167,9 +206,10 @@ class CoanPlotWindow(QWidget):
         for it in self.items:
             QListWidgetItem(it["label"], self.label_list)
 
-
     def clear_list(self):
         self.items.clear()
+        self.label_list.clear()
+        self.label_edit.clear()
         self.refresh_files()
 
     def on_select_item(self, row):
@@ -183,9 +223,12 @@ class CoanPlotWindow(QWidget):
             if new_name:
                 self.items[row]["label"] = new_name
                 self.sync_label_list()
+                self.label_list.setCurrentRow(row)
                 self.refresh_files()
+        else:
+            QMessageBox.warning(self, "提示", "请先在列表里选中一条")
 
-    # ---------- 工具：解析范围输入 ----------
+    # ---------- 工具 ----------
     @staticmethod
     def _parse_range(text):
         text = text.strip()
@@ -196,14 +239,41 @@ class CoanPlotWindow(QWidget):
         except ValueError:
             return None
 
+    def choose_output(self):
+        path, _ = QFileDialog.getSaveFileName(self, "保存图片", self.out_edit.text(), "PNG 图片 (*.png);;所有文件 (*.*)")
+        if path:
+            self.out_edit.setText(path)
 
+    def open_last_image(self):
+        p = self.last_out or self.out_edit.text().strip()
+        if p and os.path.isfile(p):
+            self._open_file(p)
+        else:
+            QMessageBox.warning(self, "提示", "还没有生成图片")
 
-    # ---------- 绘图 ----------
+    @staticmethod
+    def _open_file(path):
+        try:
+            if sys.platform.startswith("win"):
+                os.startfile(path)  # noqa
+            else:
+                import subprocess
+                subprocess.Popen(["xdg-open", path])
+        except Exception:
+            pass
+
+    # ---------- 绘图（只导出图片） ----------
     def do_plot(self):
         if not self.items:
             QMessageBox.warning(self, "提示", "请先拖拽 history.npz 文件")
             return
 
+        try:
+            self._plot_and_save()
+        except Exception:
+            QMessageBox.critical(self, "绘图失败", traceback.format_exc())
+
+    def _plot_and_save(self):
         w = self.fig_width.value()
         h = self.fig_height.value()
         dpi = self.dpi_sp.value()
@@ -212,37 +282,43 @@ class CoanPlotWindow(QWidget):
         ylab = self.ylabel_edit.text()
         tfs = self.title_fs.value()
         lfs = self.label_fs.value()
+        efs = self.legend_fs.value()
         lw = self.line_w.value()
         loc = self.legend_loc.currentText()
         show_grid = self.grid_chk.isChecked()
         show_legend = self.legend_chk.isChecked()
 
-        # 新建figure，只用于保存图片，不显示在窗口
         fig = Figure(figsize=(w, h), dpi=dpi)
         ax = fig.add_subplot(111)
 
         ok = 0
+        failed = []
         for item in self.items:
             fp = item["path"]
             try:
-                data = np.load(fp, allow_pickle=True)
-                if "epochs" in data.files and "losses" in data.files:
-                    xs = data["epochs"]
-                    ys = data["losses"]
-                elif "losses" in data.files:
-                    ys = data["losses"]
-                    xs = np.arange(len(ys))
-                else:
-                    QMessageBox.warning(self, "跳过", f"{os.path.basename(fp)}\n找不到 epochs/losses")
+                with np.load(fp, allow_pickle=True) as data:
+                    if "epochs" in data.files and "losses" in data.files:
+                        xs = np.asarray(data["epochs"], dtype=float).ravel()
+                        ys = np.asarray(data["losses"], dtype=float).ravel()
+                    elif "losses" in data.files:
+                        ys = np.asarray(data["losses"], dtype=float).ravel()
+                        xs = np.arange(len(ys), dtype=float)
+                    else:
+                        failed.append(f"{os.path.basename(fp)}: 没有 epochs/losses")
+                        continue
+
+                n = min(len(xs), len(ys))
+                if n == 0:
+                    failed.append(f"{os.path.basename(fp)}: 数据为空")
                     continue
-                label_text = item["label"]
-                ax.plot(xs, ys, label=label_text, linewidth=lw)
+                ax.plot(xs[:n], ys[:n], label=item["label"], linewidth=lw)
                 ok += 1
             except Exception as ex:
-                QMessageBox.warning(self, "读取失败", f"{os.path.basename(fp)}\n{ex}")
+                failed.append(f"{os.path.basename(fp)}: {ex}")
 
         if ok == 0:
-            QMessageBox.warning(self, "无有效数据", "没有成功加载任何曲线")
+            msg = "没有成功加载任何曲线\n\n" + "\n".join(failed)
+            QMessageBox.warning(self, "无有效数据", msg)
             return
 
         ax.set_title(title, fontsize=tfs)
@@ -251,7 +327,8 @@ class CoanPlotWindow(QWidget):
         if show_grid:
             ax.grid(alpha=0.3)
         if show_legend:
-            ax.legend(loc=loc)
+            ax.legend(loc=loc, fontsize=efs)
+        ax.tick_params(labelsize=lfs)
 
         xmin = self._parse_range(self.xmin_edit.text())
         xmax = self._parse_range(self.xmax_edit.text())
@@ -265,6 +342,30 @@ class CoanPlotWindow(QWidget):
         ax.relim()
         ax.autoscale_view()
 
-        out_path = "plot_output.png"
-        fig.savefig(out_path, dpi=dpi, bbox_inches="tight")
-        QMessageBox.information(self, "绘图完成", f"图片已保存到：\n{out_path}")
+        out_path = self.out_edit.text().strip() or os.path.join(app_dir(), "loss_plot.png")
+        if not os.path.splitext(out_path)[1]:
+            out_path += ".png"
+        d = os.path.dirname(out_path)
+        if d and not os.path.isdir(d):
+            os.makedirs(d, exist_ok=True)
+
+        try:
+            fig.savefig(out_path, dpi=dpi, bbox_inches="tight")
+        except PermissionError:
+            QMessageBox.critical(self, "保存失败", f"文件被占用，无法写入：\n{out_path}\n请先关闭正在查看这张图片的程序。")
+            return
+
+        # 及时释放，避免连续绘图内存堆积（Win7 + 32 位 Python 时尤其重要）
+        fig.clear()
+        del fig
+
+        self.last_out = out_path
+
+        note = ""
+        if failed:
+            note = "\n\n以下文件被跳过：\n" + "\n".join(failed)
+
+        if self.auto_open_chk.isChecked():
+            self._open_file(out_path)
+
+        QMessageBox.information(self, "绘图完成", f"已保存到：\n{out_path}{note}")
