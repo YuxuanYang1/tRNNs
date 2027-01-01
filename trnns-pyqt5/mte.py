@@ -1,10 +1,9 @@
 # mte.py
-import re
 import os
 import random
 import numpy as np
-from ecnm import CharRNN
-from common import ensure_task_dir, find_unfinished, new_round_dir, mark_round_finished, save_config
+from encm import CharRNN
+from common import mark_round_finished, save_config
 
 def train_rnn(
     lines,

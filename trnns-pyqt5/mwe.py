@@ -3,14 +3,14 @@ import os
 import random
 import numpy as np
 from PyQt5.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel,
+    QVBoxLayout, QHBoxLayout, QLabel,
     QLineEdit, QPushButton, QTextEdit, QSpinBox,
     QDoubleSpinBox, QFormLayout, QGroupBox
 )
 from basethread import BaseTrainThread
 from basewindow import BaseTrainWindow
 from mte import train_rnn, generate_samples
-from ecnm import CharRNN
+from encm import CharRNN
 
 class TrainThread(BaseTrainThread):
     def __init__(self, data_file, hidden, lr, epochs, log_every,
@@ -46,7 +46,7 @@ class TrainThread(BaseTrainThread):
 
 class NamesWindow(BaseTrainWindow):
     def __init__(self):
-        super().__init__(task_key="ecnm")
+        super().__init__(task_key="encm")
         self.setWindowTitle("英文名字生成")
         self.setMinimumSize(560, 520)
         layout = QVBoxLayout()

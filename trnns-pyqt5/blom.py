@@ -1,7 +1,5 @@
 #blom.py
 import numpy as np
-import os
-import csv
 
 class XORNet:
     def __init__(self, layers, lr=0.1, seed=42):
