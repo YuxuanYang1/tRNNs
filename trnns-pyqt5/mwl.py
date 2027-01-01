@@ -71,7 +71,6 @@ class LogicWindow(BaseTrainWindow):
         param_group = QGroupBox("训练参数")
         form = QFormLayout()
 
-        # 多层隐藏层输入：逗号分隔，如 "4" 或 "4,4"
         self.hidden_edit = QLineEdit("4")
         self.hidden_edit.setPlaceholderText('逗号分隔，如 "4" 或 "4,4"；留空=无隐藏层')
         form.addRow("隐藏层结构：", self.hidden_edit)

@@ -7,7 +7,7 @@ from typing import Tuple, Optional
 
 TASK_DEFINITION = {
     "blom": {"label": "逻辑门", "folder_suffix": "训练数据"},
-    "ecnm": {"label": "英文名字", "folder_suffix": "训练数据"},
+    "encm": {"label": "英文名字", "folder_suffix": "训练数据"},
     "pmm": {"label": "古诗", "folder_suffix": "训练数据"},
 }
 BASE_DATA_ROOT = "训练数据"

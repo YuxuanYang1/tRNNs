@@ -1,25 +1,30 @@
-# ecnm.py
+# encm.py
 import numpy as np
 import random
 import os
 import csv
 from basernn import BaseCharRNN
 
+
 def rand_mat(r, c):
-    if r == 0 or c ==0:
-        return None
+    assert r > 0 and c > 0, f"rand_mat 尺寸必须>0, r={r},c={c}"
     std = np.sqrt(1.0 / r) * 0.1
     return np.random.randn(r, c) * std
 
+
 class CharRNN(BaseCharRNN):
-    def __init__(self, vocab_size=None, hidden_size=64):
+    def __init__(self, vocab_size=None, hidden_size=64, lr=0.01, seed=42):
         self.vocab_size = vocab_size
         self.hidden_size = hidden_size
+        self.lr = lr
+        self.seed = seed
+
         self.Wxh = None
         self.Whh = None
         self.Why = None
         self.bh = None
         self.by = None
+
         self.char_to_idx = None
         self.idx_to_char = None
 
@@ -40,8 +45,7 @@ class CharRNN(BaseCharRNN):
             xs[t] = x
             h = np.tanh(self.Wxh.T @ x + self.Whh.T @ hs[t - 1] + self.bh)
             hs[t] = h
-            y = self.Why.T @ h + self.by
-            p = self.softmax(y)
+            p = self.softmax(y=self.Why.T @ h + self.by)
             ps[t] = p
             loss += -np.log(max(p[targets[t]], 1e-8))
         return loss, xs, hs, ps
@@ -72,6 +76,18 @@ class CharRNN(BaseCharRNN):
         self.bh -= self.lr * dbh
         self.by -= self.lr * dby
 
+    def softmax(self, y):
+        z = y - np.max(y)
+        e = np.exp(z)
+        sum_e = np.sum(e)
+        if sum_e < 1e-12:
+            e = np.ones_like(e)
+            sum_e = np.sum(e)
+        p = e / sum_e
+        p = np.nan_to_num(p, nan=0.0, posinf=0.0, neginf=0.0)
+        p = p / np.sum(p)
+        return p
+
     def sample(self, seed_char, length=6, temperature=0.8):
         return super().sample(seed_char, length, temperature)
 
@@ -84,7 +100,9 @@ class CharRNN(BaseCharRNN):
             bh=self.bh,
             by=self.by,
             char_to_idx=self.char_to_idx,
-            idx_to_char=self.idx_to_char
+            idx_to_char=self.idx_to_char,
+            lr=self.lr,
+            seed=self.seed
         )
 
     def load(self, path):
@@ -94,8 +112,13 @@ class CharRNN(BaseCharRNN):
         self.Why = d["Why"]
         self.bh = d["bh"]
         self.by = d["by"]
+
         self.char_to_idx = d["char_to_idx"].item()
         self.idx_to_char = d["idx_to_char"].item()
+
+        self.lr = float(d["lr"])
+        self.seed = int(d["seed"])
+
         self.vocab_size = self.Wxh.shape[0]
         self.hidden_size = self.Wxh.shape[1]
 
@@ -118,20 +141,21 @@ def train_names(
     char_to_idx = {c: i for i, c in enumerate(chars)}
     idx_to_char = {i: c for c, i in char_to_idx.items()}
     vocab_size = len(chars)
+
     rnn = CharRNN(vocab_size, hidden_size=hidden_size, lr=lr, seed=42)
     rnn.char_to_idx = char_to_idx
     rnn.idx_to_char = idx_to_char
+
     start_epoch = 0
     best_loss = float("inf")
     wait = 0
     all_epochs = []
     all_losses = []
+
     if resume and os.path.exists(model_path) and os.path.exists(history_path):
         print("发现存档，正在恢复...")
         try:
             rnn.load(model_path)
-            rnn.char_to_idx = char_to_idx
-            rnn.idx_to_char = idx_to_char
             data = np.load(history_path, allow_pickle=True)
             all_epochs = list(data["epochs"])
             all_losses = list(data["losses"])
@@ -139,9 +163,14 @@ def train_names(
             best_loss = float(np.min(all_losses)) if all_losses else float("inf")
         except Exception:
             print("存档损坏，从头训练")
+            rnn = CharRNN(vocab_size, hidden_size=hidden_size, lr=lr, seed=42)
+            rnn.char_to_idx = char_to_idx
+            rnn.idx_to_char = idx_to_char
+            start_epoch = 0
     else:
         with open(history_csv, "w", newline="", encoding="utf-8") as f:
             csv.writer(f).writerow(["epoch", "loss"])
+
     try:
         for epoch in range(start_epoch, epochs):
             total_loss = 0.0
@@ -167,7 +196,7 @@ def train_names(
             if epoch % log_every == 0:
                 improvement = best_loss - avg_loss
                 if improvement < min_improve:
-                    wait +=1
+                    wait += 1
                     if wait >= patience:
                         break
                 else:

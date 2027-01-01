@@ -17,7 +17,7 @@ X = np.array([[0, 0],
 
 def train_xor(
     gate="xor",
-    hidden_sizes=None,   # 新增：列表，如 [4] 或 [4,4] 或 []
+    hidden_sizes=None, 
     lr=0.5,
     epochs=5000,
     log_every=100,
@@ -34,7 +34,6 @@ def train_xor(
         raise ValueError(f"未知逻辑门: {gate}，可选 {list(GATES.keys())}")
     y = GATES[gate]
 
-    # 兼容旧参数 hidden_size（单个数字）
     if hidden_sizes is None:
         hidden_sizes = [4]
     if isinstance(hidden_sizes, int):
@@ -57,7 +56,6 @@ def train_xor(
     }
     save_config(round_dir, config)
 
-    # 构建网络层：输入2 → 各隐藏层 → 输出1
     layers = [2] + list(hidden_sizes) + [1]
     net = XORNet(layers=layers, lr=lr, seed=seed)
 
