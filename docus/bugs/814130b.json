@@ -1,0 +1,14 @@
+{
+    "version" : [
+        "v0.2.2.0"
+        ] ,
+    "issuenumber" : [
+        "814130bbfc82d46fd7e3f9d8c2158980371bbfea079d3574040f6058de025264"
+        ] , 
+    "module" : [
+        "encm"
+        ] ,
+    "description" : 
+        "CharRNN函数中的lr参数处理不当" ,
+    "state" : "observing"
+}

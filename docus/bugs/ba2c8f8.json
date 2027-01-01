@@ -1,0 +1,16 @@
+{
+    "version" : [
+        "v0.2.1.0" ,
+        "v0.2.1.0p"
+        ] ,
+    "issuenumber" : [
+        "8eaa3e82a7c5ec718025bf645c2e30c97cb9177a8302d4b6100a270bdcea1788",
+        "ba2c8f8c6f773c466910bd8ff78e003ce6a51af9629d96af13f50eb2c40ad1a7"
+        ] , 
+    "module" : [
+        "encm"
+        ] ,
+    "description" : 
+        "评估样本传输错误" ,
+    "state" : "observing"
+}

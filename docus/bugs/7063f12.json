@@ -1,0 +1,14 @@
+{
+    "version" : [
+        "v0.2.1.0"
+        ] ,
+    "issuenumber" : [
+        "7063f129d25be9d0affcd27f04162155886181ce1b590459a05d5bc2941f6601"
+        ] , 
+    "module" : [
+        "build-yml"
+        ] ,
+    "description" : 
+        "windows&Macos中的多个错误" ,
+    "state" : "solved"
+}
