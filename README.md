@@ -2,6 +2,7 @@
 原名JYPProgram_Simulated-neural-network。<br/>
 一些模拟神经网络。<br/>
 库依赖：`numpy` `pyqt5` `matplotlib`。[depends](docus/depends.md)<br/>
+目前维护分支为[maintaining](https://github.com/YuxuanYang1/tRNNs/tree/maintaining)，[main](https://github.com/YuxuanYang1/tRNNs/tree/main)不一定是最新分支，但一般是最新稳定分支
 
 ## 0.介绍
 这个项目主体由`python3.8`写成，使用`numpy`完成模拟神经网络部分，使用`matplotlib`完成绘图部分，
@@ -12,7 +13,7 @@
 
 ### blom 逻辑门模拟神经网络实验
 支持训练AND、OR、XOR门，可以调节层数，学习率等超参数。<br/>
-### ecnm 英文单词生成神经网络实验
+### encm 英文单词生成神经网络实验
 我们使用CharRNN结构，以[names.txt](samples/names.txt)为样本集，训练模型探索英文单词构成方式<br/>
 ### pmm 古诗生成神经网络实验
 与ecnm共用底层结构，以[poems.txt](samples/poems.txt)为样本集，训练古诗构成方式<br/>
