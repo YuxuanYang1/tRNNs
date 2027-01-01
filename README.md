@@ -39,6 +39,4 @@ python main.py
 [点击此处查看历史](docus/history.md)
 
 ## 3.致谢
-[感谢以下做出贡献的作者：](docus/contributors.md)
-
-(*YuxuanYang1*,2026.12.26)
+[感谢做出贡献的作者](docus/contributors.md)
